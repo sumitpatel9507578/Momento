@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:momento/controllers/reel_controller.dart';
 import 'package:momento/models/reel_model.dart';
-import 'package:momento/utils/api_constants.dart';
 import 'package:momento/utils/app_colors.dart';
 import 'package:momento/widgets/comment_bottom_sheet.dart';
 import 'package:momento/widgets/post_card.dart';
@@ -481,23 +480,10 @@ class _ReelPageItemState extends State<_ReelPageItem>
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        CircleAvatar(
+                        UserAvatar(
+                          imageUrl: reel.repostUserAvatar,
                           radius: 20,
                           backgroundColor: AppColors.darkGrey,
-                          backgroundImage: ApiConstants.getImageProvider(
-                            reel.repostUserAvatar,
-                          ),
-                          child:
-                              ApiConstants.getImageProvider(
-                                    reel.repostUserAvatar,
-                                  ) ==
-                                  null
-                              ? const Icon(
-                                  Icons.person,
-                                  color: Colors.white70,
-                                  size: 20,
-                                )
-                              : null,
                         ),
                         Positioned(
                           right: -3,

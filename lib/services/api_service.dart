@@ -141,7 +141,7 @@ class ApiService {
     );
   }
 
-  // Helper to retry request on Render cold-start / server wakeup (500/502/503/504, ETIMEDOUT or connection drop)
+  // Helper to retry request on Render cold-start / server wakeup (502/503/504, ETIMEDOUT or connection drop)
   Future<http.Response> _withRetry(
     Future<http.Response> Function() requestFn, {
     int maxRetries = 4,
@@ -151,14 +151,13 @@ class ApiService {
       attempts++;
       try {
         final response = await requestFn();
-        final isServerError =
-            response.statusCode == 500 ||
+        final isGatewayError =
             response.statusCode == 502 ||
             response.statusCode == 503 ||
             response.statusCode == 504;
 
         bool isDbTimeout = false;
-        if (isServerError && response.body.isNotEmpty) {
+        if (response.statusCode == 500 && response.body.isNotEmpty) {
           try {
             final body = jsonDecode(response.body);
             if (body is Map &&
@@ -169,10 +168,10 @@ class ApiService {
           } catch (_) {}
         }
 
-        if ((isServerError || isDbTimeout) && attempts < maxRetries) {
+        if ((isGatewayError || isDbTimeout) && attempts < maxRetries) {
           final delaySec = attempts * 3;
           print(
-            "ApiService: Server/DB waking up (${response.statusCode} ETIMEDOUT - attempt $attempts), retrying in ${delaySec}s...",
+            "ApiService: Server/DB waking up (${response.statusCode} - attempt $attempts), retrying in ${delaySec}s...",
           );
           await Future.delayed(Duration(seconds: delaySec));
           continue;

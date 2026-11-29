@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/edit_profile_controller.dart';
-import '../utils/api_constants.dart';
 import '../utils/app_colors.dart';
 import '../widgets/glass_container.dart';
+import '../widgets/user_avatar.dart';
 
 class EditProfileScreen extends StatelessWidget {
   EditProfileScreen({super.key});
@@ -70,17 +70,20 @@ class EditProfileScreen extends StatelessWidget {
                         shape: BoxShape.circle,
                         gradient: AppColors.primaryGradient,
                       ),
-                      child: CircleAvatar(
-                        backgroundColor: AppColors.surface,
-                        backgroundImage: _getImageProvider(image),
-                        child: _getImageProvider(image) == null
-                            ? const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 55,
-                              )
-                            : null,
-                      ),
+                      child: image != null
+                          ? CircleAvatar(
+                              backgroundColor: AppColors.surface,
+                              backgroundImage: FileImage(image),
+                            )
+                          : UserAvatar(
+                              imageUrl: controller
+                                  .profileController
+                                  .currentUser
+                                  .value
+                                  ?.profileImage,
+                              radius: size.width * 0.15,
+                              backgroundColor: AppColors.surface,
+                            ),
                     ),
 
                     GestureDetector(
@@ -213,18 +216,5 @@ class EditProfileScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  ImageProvider<Object>? _getImageProvider(File? image) {
-    if (image != null) {
-      return FileImage(image);
-    }
-
-    final user = controller.profileController.currentUser.value;
-    if (user != null && user.profileImage.isNotEmpty) {
-      return NetworkImage(ApiConstants.getFullUrl(user.profileImage));
-    }
-
-    return null;
   }
 }

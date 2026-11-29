@@ -439,23 +439,10 @@ class _PostCardState extends State<PostCard> {
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        CircleAvatar(
+                        UserAvatar(
+                          imageUrl: widget.post.repostUserAvatar,
                           radius: 16,
                           backgroundColor: AppColors.darkGrey,
-                          backgroundImage: ApiConstants.getImageProvider(
-                            widget.post.repostUserAvatar,
-                          ),
-                          child:
-                              ApiConstants.getImageProvider(
-                                    widget.post.repostUserAvatar,
-                                  ) ==
-                                  null
-                              ? const Icon(
-                                  Icons.person,
-                                  color: Colors.white70,
-                                  size: 18,
-                                )
-                              : null,
                         ),
                         Positioned(
                           right: -3,
@@ -897,6 +884,7 @@ class _PostVideoPlayerState extends State<_PostVideoPlayer>
     with SingleTickerProviderStateMixin {
   VideoPlayerController? _controller;
   final isInitialized = false.obs;
+  final hasError = false.obs;
   final isMuted = false.obs;
   final showPlayIconBriefly = false.obs;
   final isPlaying = false.obs;
@@ -919,18 +907,30 @@ class _PostVideoPlayerState extends State<_PostVideoPlayer>
 
   Future<void> _initVideo() async {
     isInitialized.value = false;
+    hasError.value = false;
     final fullUrl = ApiConstants.getFullUrl(widget.videoUrl);
-    _controller = VideoPlayerController.networkUrl(Uri.parse(fullUrl));
+    if (fullUrl.isEmpty) {
+      hasError.value = true;
+      return;
+    }
     try {
+      _controller = VideoPlayerController.networkUrl(Uri.parse(fullUrl));
       await _controller!.initialize();
       await _controller!.setLooping(true);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          isInitialized.value = true;
+          if (_controller?.value.hasError ?? false) {
+            hasError.value = true;
+          } else {
+            isInitialized.value = true;
+          }
         }
       });
     } catch (e) {
       debugPrint("PostVideoPlayer init error: $e");
+      if (mounted) {
+        hasError.value = true;
+      }
     }
   }
 
@@ -942,7 +942,7 @@ class _PostVideoPlayerState extends State<_PostVideoPlayer>
   }
 
   void _togglePlayPause() {
-    if (_controller == null || !isInitialized.value) return;
+    if (_controller == null || !isInitialized.value || hasError.value) return;
     if (_controller!.value.isPlaying) {
       _controller!.pause();
       isPlaying.value = false;
@@ -958,7 +958,7 @@ class _PostVideoPlayerState extends State<_PostVideoPlayer>
   }
 
   void _toggleMute() {
-    if (_controller == null) return;
+    if (_controller == null || hasError.value) return;
     isMuted.value = !isMuted.value;
     _controller!.setVolume(isMuted.value ? 0.0 : 1.0);
   }
@@ -966,6 +966,21 @@ class _PostVideoPlayerState extends State<_PostVideoPlayer>
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      if (hasError.value || (_controller?.value.hasError ?? false)) {
+        return Container(
+          height: 250,
+          width: double.infinity,
+          color: AppColors.surface,
+          child: const Center(
+            child: Icon(
+              Icons.videocam_off_outlined,
+              color: Colors.white24,
+              size: 40,
+            ),
+          ),
+        );
+      }
+
       if (!isInitialized.value || _controller == null) {
         return Container(
           height: 350,

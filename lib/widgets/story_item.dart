@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-
 import 'package:momento/models/story_model.dart';
+
 import '../utils/api_constants.dart';
 import '../utils/app_colors.dart';
 
-class StoryItem extends StatelessWidget {
+class StoryItem extends StatefulWidget {
   final StoryModel? story;
   final UserStories? userStories;
   final bool isCurrentUser;
@@ -23,36 +23,63 @@ class StoryItem extends StatelessWidget {
   });
 
   @override
+  State<StoryItem> createState() => _StoryItemState();
+}
+
+class _StoryItemState extends State<StoryItem> {
+  bool _hasError = false;
+
+  @override
+  void didUpdateWidget(covariant StoryItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profileImage != widget.profileImage ||
+        oldWidget.userStories?.profileImage !=
+            widget.userStories?.profileImage ||
+        oldWidget.story?.profileImage != widget.story?.profileImage) {
+      setState(() {
+        _hasError = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
 
-    final bool hasStories = isCurrentUser
-        ? (userStories != null && userStories!.stories.isNotEmpty)
-        : (userStories != null && userStories!.stories.isNotEmpty);
+    final bool hasStories = widget.isCurrentUser
+        ? (widget.userStories != null && widget.userStories!.stories.isNotEmpty)
+        : (widget.userStories != null &&
+              widget.userStories!.stories.isNotEmpty);
 
-    final bool allViewed = isCurrentUser
-        ? (userStories?.allViewed ?? true)
-        : (userStories?.allViewed ?? story?.viewed ?? true);
+    final bool allViewed = widget.isCurrentUser
+        ? (widget.userStories?.allViewed ?? true)
+        : (widget.userStories?.allViewed ?? widget.story?.viewed ?? true);
 
-    final String imgUrl = isCurrentUser
-        ? (profileImage ?? userStories?.profileImage ?? '')
-        : (userStories?.profileImage ?? story?.profileImage ?? '');
+    final String imgUrl = widget.isCurrentUser
+        ? (widget.profileImage ?? widget.userStories?.profileImage ?? '')
+        : (widget.userStories?.profileImage ??
+              widget.story?.profileImage ??
+              '');
 
-    final String displayName = isCurrentUser
+    final String displayName = widget.isCurrentUser
         ? 'Your Story'
-        : (userStories?.username ?? story?.username ?? 'User');
+        : (widget.userStories?.username ?? widget.story?.username ?? 'User');
 
-    final imageProvider = ApiConstants.getImageProvider(imgUrl);
+    final imageProvider = _hasError
+        ? null
+        : ApiConstants.getImageProvider(imgUrl);
 
     return GestureDetector(
-      onTap: onTap,
+      onTap: widget.onTap,
       child: Padding(
         padding: const EdgeInsets.only(right: 16),
         child: Column(
           key: ValueKey(
-            isCurrentUser
+            widget.isCurrentUser
                 ? 'current_user_story'
-                : (userStories?.userId ?? story?.userId ?? 'story'),
+                : (widget.userStories?.userId ??
+                      widget.story?.userId ??
+                      'story'),
           ),
           children: [
             Stack(
@@ -61,10 +88,10 @@ class StoryItem extends StatelessWidget {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: (isCurrentUser && !hasStories) || allViewed
+                    gradient: (widget.isCurrentUser && !hasStories) || allViewed
                         ? null
                         : AppColors.primaryGradient,
-                    border: (isCurrentUser && !hasStories) || allViewed
+                    border: (widget.isCurrentUser && !hasStories) || allViewed
                         ? Border.all(color: Colors.white24, width: 2)
                         : null,
                   ),
@@ -72,6 +99,15 @@ class StoryItem extends StatelessWidget {
                     radius: size.width * 0.08,
                     backgroundColor: AppColors.surface,
                     backgroundImage: imageProvider,
+                    onBackgroundImageError: imageProvider != null
+                        ? (exception, stackTrace) {
+                            if (mounted && !_hasError) {
+                              setState(() {
+                                _hasError = true;
+                              });
+                            }
+                          }
+                        : null,
                     child: imageProvider == null
                         ? const Icon(
                             Icons.person,
@@ -81,16 +117,16 @@ class StoryItem extends StatelessWidget {
                         : null,
                   ),
                 ),
-                if (isCurrentUser)
+                if (widget.isCurrentUser)
                   Positioned(
                     right: 0,
                     bottom: 0,
                     child: GestureDetector(
                       onTap: () {
-                        if (onAddTap != null) {
-                          onAddTap!();
+                        if (widget.onAddTap != null) {
+                          widget.onAddTap!();
                         } else {
-                          onTap();
+                          widget.onTap();
                         }
                       },
                       child: Container(
@@ -113,9 +149,11 @@ class StoryItem extends StatelessWidget {
             Text(
               displayName,
               style: TextStyle(
-                color: isCurrentUser ? Colors.white70 : Colors.white,
+                color: widget.isCurrentUser ? Colors.white70 : Colors.white,
                 fontSize: 11,
-                fontWeight: isCurrentUser ? FontWeight.normal : FontWeight.w500,
+                fontWeight: widget.isCurrentUser
+                    ? FontWeight.normal
+                    : FontWeight.w500,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
