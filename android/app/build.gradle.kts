@@ -68,6 +68,12 @@ android {
         checkReleaseBuilds = false
         abortOnError = false
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
 }
 
 kotlin {
